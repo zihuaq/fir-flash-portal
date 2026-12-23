@@ -74,7 +74,7 @@ function editor(token){
       photo=await createImageBitmap(image);if(!file.isConnected){photo.close();return;}
       const wide=photo.width>photo.height;canvas.width=wide?1200:900;canvas.height=wide?900:1200;
       overlay=new Image();overlay.src=wide?'snowy-frame.png':'snowy-portrait.png';
-      await overlay.decode();size.value='Fit';frame.value='No Frame';pos.value='50';tools.hidden=false;draw();
+      await overlay.decode();size.value='Fit';frame.value='Snowy Carnival';pos.value='50';tools.hidden=false;draw();
     }catch{clear();out.textContent='Choose a readable JPEG, PNG or WebP under 25 MB.';}
     finally{file.disabled=false;}
   };
