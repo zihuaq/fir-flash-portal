@@ -1,7 +1,7 @@
 export async function showDownloads(root,project,request){
   const token=location.hash.slice('#download='.length);
   history.replaceState(null,'',location.pathname);
-  root.innerHTML='<h1>Your photos</h1><p role="status">Finding your photos…</p><div></div>';
+  root.innerHTML='<span class="eyeline collection">Private download</span><h1>Your photos</h1><p role="status">Finding your photos…</p><div></div>';
   const status=root.querySelector('p'),buttons=root.querySelector('div');
   if(!/^[a-f0-9]{64}$/.test(token)){status.textContent='Invalid link. Scan the original QR code again.';return;}
   const load=async()=>{
@@ -21,7 +21,7 @@ export async function showDownloads(root,project,request){
         const a=document.createElement('a');a.href=URL.createObjectURL(await res.blob());a.download=`fir-flash-${i+1}.jpg`;
         document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),45000);
       }
-      status.textContent='Check your downloads. If your phone only saved one file, use the individual buttons.';
+      status.textContent=indices.length>1?'Check Downloads. Missing one? Save it separately.':'Check your Downloads folder.';
     }catch{status.textContent='Download unavailable. Check your connection or ask the photographer if the link expired.';}
     finally{for(const b of buttons.children)b.disabled=false;}
   }
@@ -30,9 +30,14 @@ export async function showDownloads(root,project,request){
     buttons.replaceChildren();
     try{
       const urls=await load();
-      status.textContent='Save your keepsakes before the link expires. Keep your QR code private.';
+      root.querySelector('.collection').textContent=urls.length===1?'1 photo':'2 photos';
+      status.textContent='Keep this link private. Save your photos before it expires.';
       urls.forEach((_,i)=>add(`Download Photo ${i+1}`,()=>save([i])));
-      if(urls.length>1)add('Download All',()=>save([0,1]));
+      if(urls.length>1){
+        for(const b of buttons.children)b.className='secondary';
+        add('Download All',()=>save([0,1]));
+        buttons.prepend(buttons.lastElementChild);
+      }
     }catch{status.textContent='The link may have expired, or your connection was interrupted.';add('Try Again',start);}
   }
   await start();

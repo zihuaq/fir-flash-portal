@@ -48,11 +48,11 @@ function login(resume){
 function editor(token){
   const panel=document.createElement('section');
   root.replaceChildren(panel);
-  panel.innerHTML=`<h1>Submit a photo</h1><p>Only share photos you have permission to send to the event gallery. Cloud copies are scheduled for deletion after 60 days.</p>
+  panel.innerHTML=`<span class="eyeline">Committee</span><h1>Submit a photo</h1><p>Only share photos with permission. Cloud copies expire after 60 days.</p>
   <label class="pick">Choose Photo<input id="file" type="file" accept="image/jpeg,image/png,image/webp"></label>
-  <fieldset id="tools" hidden><legend>Print preview</legend><canvas id="photo"></canvas>
+  <fieldset id="tools" hidden><legend>Print preview</legend><canvas id="photo" aria-label="Framed photo preview"></canvas>
   <label>Image Sizing<select id="size"><option>Fit</option><option>Crop</option></select></label>
-  <label id="move" hidden>Crop position<input type="range" min="0" max="100" value="50" id="pos"><small>Drag the photo or use this slider.</small></label>
+  <label id="move" hidden>Crop position<input type="range" min="0" max="100" value="50" id="pos"><small>Drag or use the slider.</small></label>
   <label for="frame">Frame</label><select id="frame"><option>No Frame</option><option>Classic</option><option>Snowy Carnival</option></select>
   <button id="send">Submit Photo</button></fieldset><p role="status" id="out"></p><button id="leave" class="secondary">Sign Out</button>`;
   const file=get('file'),tools=get('tools'),out=get('out'),size=get('size'),frame=get('frame'),pos=get('pos'),send=get('send');
@@ -101,7 +101,7 @@ function editor(token){
     tools.disabled=file.disabled=true;out.textContent='Submitting…';
     try{
       const result=await booth({action:'submit',id,photo:canvas.toDataURL('image/jpeg',.94).split(',')[1]},token);
-      if(!result.ok)throw Error();clear();out.textContent='Photo submitted. The Mac will collect it when connected.';
+      if(!result.ok)throw Error();clear();out.textContent='Photo submitted. You can choose another.';
     }catch(error){
       if(!panel.isConnected)return;
       if(error.status===401){

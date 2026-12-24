@@ -1,8 +1,9 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://*.supabase.co; img-src 'self' blob:; base-uri 'none'; form-action 'none'"><title>Fir &amp; Flash · Photos</title><link rel="stylesheet" href="style.css"><script type="module" src="app.js"></script></head><body><header>✦ &nbsp; FIR &amp; FLASH &nbsp; ✦</header><main>Opening the photo booth…</main>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://*.supabase.co; img-src 'self' blob:; base-uri 'none'; form-action 'none'"><title>Fir &amp; Flash · Photos</title><link rel="stylesheet" href="style.css"><script type="module" src="app.js"></script></head><body><header><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 0 Q18 14 32 16 Q18 18 16 32 Q14 18 0 16 Q14 14 16 0"/></svg>FIR &amp; FLASH</header><main>Opening the photo booth…</main>
 <template id="sign-in">
+  <span class="eyeline">Photo uploads</span>
   <h1>Committee sign-in</h1>
   <form autocomplete="off">
-    <p id="hint">Enter the 4-digit PIN from your event organizer.</p>
+    <p id="hint">Use the 4-digit PIN from your organizer.</p>
     <label for="pin">Committee PIN</label>
     <input id="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off" enterkeyhint="go" aria-describedby="hint feedback">
     <button>Sign In</button>
