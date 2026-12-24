@@ -50,7 +50,7 @@ export async function showDownloads(root,project,request){
         const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`fir-flash-${i+1}.jpg`;
         document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),45000);
       }
-      status.textContent=indices.length>1?'Check Downloads. On iPhone you can also press and hold any photo above to save it.':'Check your Downloads folder, or press and hold the photo above to save it.';
+      status.textContent=indices.length>1?'Check Downloads. On iPhone, press and hold a photo to save it.':'Check Downloads or press and hold the photo to save it.';
     }catch{
       cachedBlobs=[];
       status.textContent='Download unavailable. Check your connection or ask the photographer if the link expired.';
@@ -65,7 +65,7 @@ export async function showDownloads(root,project,request){
       const urls=await load();
       if(seq!==runSeq)return;
       root.querySelector('.collection').textContent=urls.length===1?'1 photo':'2 photos';
-      status.textContent='Keep this link private. Save your photos before it expires.';
+      status.textContent='Keep this link private. Download before it expires.';
       urls.forEach((_,i)=>add(`Download Photo ${i+1}`,()=>save([i])));
       if(urls.length>1){
         for(const b of buttons.children)b.className='secondary';

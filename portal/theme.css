@@ -1,0 +1,60 @@
+:root {
+  --paper: #f5e8cf;
+  --paper-light: #fff6e4;
+  --pine: #142921;
+  --rust: #ad3e2e;
+  --rust-dark: #8c2f22;
+  --amber: #f2ca85;
+  --muted-ink: #49574b;
+  --rule: #a1957e;
+  --display: Georgia, 'Times New Roman', serif;
+  --sans: system-ui, -apple-system, sans-serif;
+  --label: ui-monospace, 'Courier New', monospace;
+  --focus: var(--amber);
+  --control-radius: .625rem;
+  --panel-radius: 1rem;
+  --space: 1rem;
+  --panel-shadow: 0 2px 8px rgb(0 0 0 / 6%);
+  --page-title-size: clamp(1.5rem,3vw,2.15rem);
+  --text-small: .9rem;
+  --control-height: 2.875rem;
+  --queue-add: #246b61;
+  --queue-remove: #a62c30;
+  --queue-review: #255181;
+  --queue-review-hover: #173a60;
+  --space-sm: .5rem;
+  --section-gap: clamp(1.25rem, 2.5vw, 2rem);
+  --dialog-mask: rgb(8 20 30 / 78%);
+  --field-edge: color-mix(in srgb, var(--pine) 55%, var(--paper-light));
+  --panel-line: color-mix(in srgb,var(--pine) 22%,var(--paper-light));
+  color-scheme: light;
+}
+
+[data-theme="pine"] { --pine: #142921; --rust: #ad3e2e; --amber: #f2ca85; --paper: #f5e8cf; }
+[data-theme="cranberry"] {
+  --pine: #40202e; --paper: #f7e5de; --paper-light: #fff7f3; --rust: #9b304c;
+  --rust-dark: #792139; --amber: #f6bd9d; --muted-ink: #694b55; --rule: #ad888a;
+}
+[data-theme="coast"] {
+  --pine: #103b40; --paper: #e1f0e9; --paper-light: #f6fff9; --rust: #116561;
+  --rust-dark: #0c504d; --amber: #f8d49d; --muted-ink: #375b5a; --rule: #84a7a0;
+}
+
+[data-theme="carnival"] {
+  --pine:#123e68; --paper:#e2f5fc; --paper-light:#fafdff; --amber:#ffda78;
+  --rust:#b32625; --rust-dark:#8e191c; --muted-ink:#375875; --rule:#779bb7;
+}
+
+@media screen {
+  :where(button, input, select, a, summary, [tabindex]):focus-visible,
+  .pick:focus-within {
+    outline: 3px solid var(--pine);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 3px var(--paper-light);
+  }
+  :where(dialog) { border-radius:var(--panel-radius); color:var(--pine); }
+  dialog::backdrop { background:var(--dialog-mask); }
+  :where(input, select) { accent-color:var(--rust); }
+  :where(button, .button, .pick) { touch-action:manipulation; }
+  :where([role="alert"]) { color:var(--rust-dark); font-weight:600; }
+}

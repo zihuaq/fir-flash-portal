@@ -1,5 +1,6 @@
 import {project as rawProject,publishableKey} from './config.js';
 import {showDownloads} from './downloads.js';
+import {watchBranding} from './branding.js';
 const project=typeof rawProject==='string'?rawProject.replace(/\/+$/,''):'';
 const root=document.querySelector('main');
 const get=id=>document.getElementById(id);
@@ -22,8 +23,10 @@ async function booth(data,token){
   }finally{clearTimeout(timer);}
 }
 
+const connected=/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(project) && typeof publishableKey==='string' && publishableKey.startsWith('sb_publishable_');
+if (connected) watchBranding(booth);
 let mode='login';
-if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(project)||typeof publishableKey!=='string'||!publishableKey.startsWith('sb_publishable_')){
+if(!connected){
   root.textContent='This portal is not connected yet. Ask the event organizer to configure Supabase.';
 }else if(location.hash.startsWith('#download=')){
   mode='download';
@@ -64,17 +67,24 @@ function editor(token){
   mode='editor';
   const panel=document.createElement('section');
   root.replaceChildren(panel);
-  panel.innerHTML=`<span class="eyeline">Committee</span><h1>Submit a photo</h1><p>Only share photos with permission. Cloud copies expire after 60 days.</p>
+  panel.innerHTML=`<h1>Submit a photo</h1><p>Share only with permission. Cloud copies expire after 60 days.</p>
   <label class="pick">Choose Photo<input id="file" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif"></label>
   <fieldset id="tools" hidden><legend>Print preview</legend><canvas id="photo" aria-label="Framed photo preview"></canvas>
   <label>Image Sizing<select id="size"><option>Fit</option><option>Crop</option></select></label>
-  <label id="move" hidden>Crop position<input type="range" min="0" max="100" value="50" id="pos"><small>Drag or use the slider.</small></label>
+  <div id="move" hidden>
+    <label>Zoom<input type="range" min="100" max="300" value="100" id="zoom"></label>
+    <small id="cropHint"></small>
+    <label>Horizontal position<input type="range" min="0" max="100" step="0.1" value="50" id="pos"></label>
+    <label>Vertical position<input type="range" min="0" max="100" step="0.1" value="50" id="posY"></label>
+  </div>
   <label for="frame">Frame</label><select id="frame"><option>No Frame</option><option>Classic</option><option>Snowy Carnival</option></select>
   <button id="send">Submit Photo</button></fieldset><p role="status" id="out"></p><button id="leave" class="secondary">Sign Out</button>`;
   const file=get('file'),tools=get('tools'),out=get('out'),size=get('size'),frame=get('frame'),pos=get('pos'),send=get('send');
   const snowyOption=Array.from(frame.options).find(o=>o.value==='Snowy Carnival');
-  const canvas=get('photo'),ctx=canvas.getContext('2d');let photo,overlay,id,drag,overflow;
-  function clear(){photo?.close();photo=null;canvas.width=1;tools.hidden=true;file.value='';}
+  const canvas=get('photo'),ctx=canvas.getContext('2d');
+  const zoom=get('zoom'),posY=get('posY');
+  let photo,overlay,id,drag,overflowX,overflowY;
+  function clear(){drag=null;photo?.close();photo=null;canvas.width=1;tools.hidden=true;file.value='';}
   get('leave').onclick=()=>{
     clear();login();get('pin').focus();
     const feedback=get('feedback');
@@ -98,31 +108,45 @@ function editor(token){
         await art.decode();overlay=art;
       }catch{/* Keep photo editable even if overlay artwork failed on slow 5G */}
       if(snowyOption)snowyOption.disabled=!overlay;
-      size.value='Fit';frame.value=overlay?'Snowy Carnival':'Classic';pos.value='50';tools.hidden=false;draw();
+      size.value='Fit';frame.value=overlay?'Snowy Carnival':'Classic';zoom.value='100';pos.value=posY.value='50';tools.hidden=false;draw();
     }catch{clear();out.textContent='Choose a readable JPEG, PNG, WebP or HEIC photo under 25 MB.';}
     finally{file.disabled=false;}
   };
   function draw(){
     const {width:w,height:h}=canvas,crop=size.value==='Crop';
-    const s=(crop?Math.max:Math.min)(w/photo.width,h/photo.height),pw=photo.width*s,ph=photo.height*s;
-    overflow=[Math.max(0,pw-w),Math.max(0,ph-h)];get('move').hidden=!crop||Math.max(...overflow)<1;
-    const p=crop?Number(pos.value)/100:.5;
-    ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.drawImage(photo,(w-pw)*p,(h-ph)*p,pw,ph);
+    const scale=crop?Math.max(w/photo.width,h/photo.height)*zoom.valueAsNumber/100:Math.min(w/photo.width,h/photo.height);
+    const pw=photo.width*scale,ph=photo.height*scale;
+    overflowX=Math.max(0,pw-w);overflowY=Math.max(0,ph-h);
+    get('move').hidden=!crop;
+    pos.parentElement.hidden=overflowX<1;
+    posY.parentElement.hidden=overflowY<1;
+    const movable=crop&&Math.max(overflowX,overflowY)>=1;
+    canvas.classList.toggle('movable',movable);
+    get('cropHint').textContent=movable?'Drag to reposition.':'Zoom in to reposition.';
+    const x=crop?-overflowX*pos.valueAsNumber/100:(w-pw)/2;
+    const y=crop?-overflowY*posY.valueAsNumber/100:(h-ph)/2;
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.drawImage(photo,x,y,pw,ph);
     if(frame.value==='Classic'){ctx.strokeStyle='#fffaf1';ctx.lineWidth=64;ctx.strokeRect(0,0,w,h);}
     if(frame.value==='Snowy Carnival'&&overlay)ctx.drawImage(overlay,0,0,w,h);
-    id=randomId();out.textContent='';canvas.style.touchAction=crop?'none':'auto';
+    id=randomId();out.textContent='';
   }
-  size.onchange=frame.onchange=pos.oninput=draw;
-  canvas.onpointerdown=e=>{if(!tools.disabled&&!get('move').hidden){canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,Number(pos.value)];}};
-  canvas.onpointermove=e=>{
-    if(!drag||tools.disabled||!canvas.hasPointerCapture(e.pointerId))return;
-    const axis=overflow[0]>overflow[1]?0:1;
-    const scale=Math.min(canvas.clientWidth/canvas.width,canvas.clientHeight/canvas.height);
-    if(!scale||!overflow[axis])return;
-    const next=drag[2]-100*((axis?e.clientY:e.clientX)-drag[axis])/(overflow[axis]*scale);
-    pos.value=String(Math.max(0,Math.min(100,next)));draw();
+  size.onchange=frame.onchange=zoom.oninput=pos.oninput=posY.oninput=draw;
+  canvas.onpointerdown=e=>{
+    if(tools.disabled||!e.isPrimary||e.button!==0||!canvas.classList.contains('movable'))return;
+    canvas.setPointerCapture(e.pointerId);
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:pos.valueAsNumber,top:posY.valueAsNumber};
   };
-  canvas.onlostpointercapture=()=>drag=null;
+  canvas.onpointermove=e=>{
+    if(!drag||drag.id!==e.pointerId||tools.disabled)return;
+    const rect=canvas.getBoundingClientRect();
+    // Convert screen movement to print pixels, then to each slider's share of the excess image.
+    if(overflowX>=1)pos.valueAsNumber=drag.left-100*(e.clientX-drag.x)*canvas.width/rect.width/overflowX;
+    if(overflowY>=1)posY.valueAsNumber=drag.top-100*(e.clientY-drag.y)*canvas.height/rect.height/overflowY;
+    draw();
+  };
+  canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+    if(drag?.id===e.pointerId)drag=null;
+  };
   send.onclick=async()=>{
     tools.disabled=file.disabled=true;out.textContent='Submitting…';
     try{
@@ -130,7 +154,7 @@ function editor(token){
       if(encoded.length>4*Math.ceil(maxPhotoBytes/3))encoded=canvas.toDataURL('image/jpeg',.82).split(',')[1];
       if(encoded.length>4*Math.ceil(maxPhotoBytes/3))throw Error();
       const result=await booth({action:'submit',id,photo:encoded},token);
-      if(!result.ok)throw Error();clear();out.textContent='Photo submitted. You can choose another.';
+      if(!result.ok)throw Error();clear();out.textContent='Photo submitted.';
     }catch(error){
       if(!panel.isConnected)return;
       if(error.status===401){
