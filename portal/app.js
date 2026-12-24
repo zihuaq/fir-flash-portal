@@ -65,7 +65,7 @@ function editor(token){
   const panel=document.createElement('section');
   root.replaceChildren(panel);
   panel.innerHTML=`<span class="eyeline">Committee</span><h1>Submit a photo</h1><p>Only share photos with permission. Cloud copies expire after 60 days.</p>
-  <label class="pick">Choose Photo<input id="file" type="file" accept="image/jpeg,image/png,image/webp"></label>
+  <label class="pick">Choose Photo<input id="file" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif"></label>
   <fieldset id="tools" hidden><legend>Print preview</legend><canvas id="photo" aria-label="Framed photo preview"></canvas>
   <label>Image Sizing<select id="size"><option>Fit</option><option>Crop</option></select></label>
   <label id="move" hidden>Crop position<input type="range" min="0" max="100" value="50" id="pos"><small>Drag or use the slider.</small></label>
