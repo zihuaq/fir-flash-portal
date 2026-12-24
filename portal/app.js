@@ -3,6 +3,7 @@ import {showDownloads} from './downloads.js';
 const project=typeof rawProject==='string'?rawProject.replace(/\/+$/,''):'';
 const root=document.querySelector('main');
 const get=id=>document.getElementById(id);
+const maxPhotoBytes=5*1024*1024;
 function randomId(){
   if(typeof crypto!=='undefined'&&typeof crypto.randomUUID==='function')return crypto.randomUUID();
   const b=new Uint8Array(16);crypto.getRandomValues(b);b[6]=(b[6]&15)|64;b[8]=(b[8]&63)|128;
@@ -22,7 +23,7 @@ async function booth(data,token){
 }
 
 let mode='login';
-if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(project)||!publishableKey){
+if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(project)||typeof publishableKey!=='string'||!publishableKey.startsWith('sb_publishable_')){
   root.textContent='This portal is not connected yet. Ask the event organizer to configure Supabase.';
 }else if(location.hash.startsWith('#download=')){
   mode='download';
@@ -71,6 +72,7 @@ function editor(token){
   <label for="frame">Frame</label><select id="frame"><option>No Frame</option><option>Classic</option><option>Snowy Carnival</option></select>
   <button id="send">Submit Photo</button></fieldset><p role="status" id="out"></p><button id="leave" class="secondary">Sign Out</button>`;
   const file=get('file'),tools=get('tools'),out=get('out'),size=get('size'),frame=get('frame'),pos=get('pos'),send=get('send');
+  const snowyOption=Array.from(frame.options).find(o=>o.value==='Snowy Carnival');
   const canvas=get('photo'),ctx=canvas.getContext('2d');let photo,overlay,id,drag,overflow;
   function clear(){photo?.close();photo=null;canvas.width=1;tools.hidden=true;file.value='';}
   get('leave').onclick=()=>{
@@ -85,7 +87,9 @@ function editor(token){
     const image=file.files[0];if(!image)return;
     clear();file.disabled=true;out.textContent='Opening photo…';
     try{
-      if((image.type&&!/^image\/(jpe?g|png|webp|heic|heif)$/i.test(image.type))||image.size>25*1024*1024)throw Error();
+      const allowedMime=!image.type||/^image\/(jpe?g|png|webp|heic|heif)$/i.test(image.type);
+      const allowedExt=!image.type?/\.(jpe?g|png|webp|heic|heif)$/i.test(image.name||''):true;
+      if(!allowedMime||!allowedExt||image.size>25*1024*1024)throw Error();
       photo=await createImageBitmap(image);if(!file.isConnected){photo.close();return;}
       const wide=photo.width>photo.height;canvas.width=wide?1200:900;canvas.height=wide?900:1200;
       overlay=null;
@@ -93,8 +97,9 @@ function editor(token){
         const art=new Image();art.src=wide?'snowy-frame.png':'snowy-portrait.png';
         await art.decode();overlay=art;
       }catch{/* Keep photo editable even if overlay artwork failed on slow 5G */}
+      if(snowyOption)snowyOption.disabled=!overlay;
       size.value='Fit';frame.value=overlay?'Snowy Carnival':'Classic';pos.value='50';tools.hidden=false;draw();
-    }catch{clear();out.textContent='Choose a readable JPEG, PNG or WebP under 25 MB.';}
+    }catch{clear();out.textContent='Choose a readable JPEG, PNG, WebP or HEIC photo under 25 MB.';}
     finally{file.disabled=false;}
   };
   function draw(){
@@ -114,13 +119,17 @@ function editor(token){
     const axis=overflow[0]>overflow[1]?0:1;
     const scale=Math.min(canvas.clientWidth/canvas.width,canvas.clientHeight/canvas.height);
     if(!scale||!overflow[axis])return;
-    pos.value=drag[2]-100*((axis?e.clientY:e.clientX)-drag[axis])/(overflow[axis]*scale);draw();
+    const next=drag[2]-100*((axis?e.clientY:e.clientX)-drag[axis])/(overflow[axis]*scale);
+    pos.value=String(Math.max(0,Math.min(100,next)));draw();
   };
   canvas.onlostpointercapture=()=>drag=null;
   send.onclick=async()=>{
     tools.disabled=file.disabled=true;out.textContent='Submitting…';
     try{
-      const result=await booth({action:'submit',id,photo:canvas.toDataURL('image/jpeg',.94).split(',')[1]},token);
+      let encoded=canvas.toDataURL('image/jpeg',.94).split(',')[1];
+      if(encoded.length>4*Math.ceil(maxPhotoBytes/3))encoded=canvas.toDataURL('image/jpeg',.82).split(',')[1];
+      if(encoded.length>4*Math.ceil(maxPhotoBytes/3))throw Error();
+      const result=await booth({action:'submit',id,photo:encoded},token);
       if(!result.ok)throw Error();clear();out.textContent='Photo submitted. The Mac will collect it when connected.';
     }catch(error){
       if(!panel.isConnected)return;
