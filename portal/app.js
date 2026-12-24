@@ -130,7 +130,7 @@ function editor(token){
       if(encoded.length>4*Math.ceil(maxPhotoBytes/3))encoded=canvas.toDataURL('image/jpeg',.82).split(',')[1];
       if(encoded.length>4*Math.ceil(maxPhotoBytes/3))throw Error();
       const result=await booth({action:'submit',id,photo:encoded},token);
-      if(!result.ok)throw Error();clear();out.textContent='Photo submitted. The Mac will collect it when connected.';
+      if(!result.ok)throw Error();clear();out.textContent='Photo submitted. You can choose another.';
     }catch(error){
       if(!panel.isConnected)return;
       if(error.status===401){
