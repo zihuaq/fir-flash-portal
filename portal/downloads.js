@@ -1,33 +1,55 @@
 export async function showDownloads(root,project,request){
   const token=location.hash.slice('#download='.length);
-  history.replaceState(null,'',location.pathname);
-  root.innerHTML='<span class="eyeline collection">Private download</span><h1>Your photos</h1><p role="status">Finding your photos…</p><div></div>';
-  const status=root.querySelector('p'),buttons=root.querySelector('div');
+  history.replaceState(null,'',location.pathname+location.search);
+  root.innerHTML='<span class="eyeline collection">Private download</span><h1>Your photos</h1><p role="status">Finding your photos…</p><div class="previews"></div><div class="actions"></div>';
+  const status=root.querySelector('p'),previews=root.querySelector('.previews'),buttons=root.querySelector('.actions');
   if(!/^[a-f0-9]{64}$/.test(token)){status.textContent='Invalid link. Scan the original QR code again.';return;}
+  const previewUrls=[];
+  const clearPreviews=()=>{while(previewUrls.length)URL.revokeObjectURL(previewUrls.pop());previews.replaceChildren();};
   const load=async()=>{
     const {urls}=await request({action:'download',token});
     if(!Array.isArray(urls)||!urls.length||urls.length>2)throw Error();
     for(const url of urls){const u=new URL(url);if(u.origin!==project||!u.pathname.startsWith('/storage/v1/object/sign/')||!u.searchParams.has('token'))throw Error();}
     return urls;
   };
+  async function fetchPhoto(url){
+    const res=await fetch(url,{redirect:'error',credentials:'omit',cache:'no-store'});
+    if(!res.ok)throw Error();
+    const mime=(res.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
+    const blob=await res.blob();
+    if(mime==='image/jpeg')return blob;
+    if(mime==='application/octet-stream'||!mime){
+      const head=new Uint8Array(await blob.slice(0,3).arrayBuffer());
+      if(head[0]===0xff&&head[1]===0xd8&&head[2]===0xff)return new Blob([blob],{type:'image/jpeg'});
+    }
+    throw Error();
+  }
+  let cachedBlobs=[];
   async function save(indices){
     for(const b of buttons.children)b.disabled=true;
     status.textContent='Preparing your download…';
     try{
-      const urls=await load();
-      for(const i of indices){
-        const res=await fetch(urls[i],{redirect:'error',credentials:'omit',cache:'no-store'});
-        if(!res.ok||!res.headers.get('content-type')?.startsWith('image/jpeg'))throw Error();
-        const a=document.createElement('a');a.href=URL.createObjectURL(await res.blob());a.download=`fir-flash-${i+1}.jpg`;
+      let blobs=cachedBlobs;
+      if(blobs.length<Math.max(...indices)+1){
+        const urls=await load();
+        blobs=await Promise.all(urls.map(fetchPhoto));
+        cachedBlobs=blobs;
+      }
+      for(const [step,i] of indices.entries()){
+        if(step>0)await new Promise(r=>setTimeout(r,350));
+        const a=document.createElement('a');a.href=URL.createObjectURL(blobs[i]);a.download=`fir-flash-${i+1}.jpg`;
         document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),45000);
       }
-      status.textContent=indices.length>1?'Check Downloads. Missing one? Save it separately.':'Check your Downloads folder.';
-    }catch{status.textContent='Download unavailable. Check your connection or ask the photographer if the link expired.';}
+      status.textContent=indices.length>1?'Check Downloads. On iPhone you can also press and hold any photo above to save it.':'Check your Downloads folder, or press and hold the photo above to save it.';
+    }catch{
+      cachedBlobs=[];
+      status.textContent='Download unavailable. Check your connection or ask the photographer if the link expired.';
+    }
     finally{for(const b of buttons.children)b.disabled=false;}
   }
   function add(name,action){const b=document.createElement('button');b.textContent=name;b.onclick=action;buttons.append(b);}
   async function start(){
-    buttons.replaceChildren();
+    buttons.replaceChildren();clearPreviews();cachedBlobs=[];
     try{
       const urls=await load();
       root.querySelector('.collection').textContent=urls.length===1?'1 photo':'2 photos';
@@ -38,6 +60,15 @@ export async function showDownloads(root,project,request){
         add('Download All',()=>save([0,1]));
         buttons.prepend(buttons.lastElementChild);
       }
+      // Load inline previews in the background so iPhone guests can also long-press Save to Photos.
+      void Promise.all(urls.map(fetchPhoto)).then(blobs=>{
+        if(!previews.isConnected)return;
+        cachedBlobs=blobs;
+        blobs.forEach((blob,i)=>{
+          const u=URL.createObjectURL(blob);previewUrls.push(u);
+          const img=document.createElement('img');img.src=u;img.alt=`Photo ${i+1}`;previews.append(img);
+        });
+      }).catch(()=>{});
     }catch{status.textContent='The link may have expired, or your connection was interrupted.';add('Try Again',start);}
   }
   await start();

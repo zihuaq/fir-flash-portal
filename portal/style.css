@@ -21,6 +21,8 @@ button:hover,.pick:hover{background:var(--pine)}button:disabled{opacity:.6;curso
 input[type=file]{position:absolute;width:1px;height:1px;min-height:0;padding:0;opacity:0}
 fieldset{margin:1.5rem 0 0;border:0;border-top:1px solid var(--line);padding:0;min-width:0}legend{padding:0 .65rem 0 0}
 canvas{display:block;margin:1rem auto;width:100%;max-height:39svh;object-fit:contain;touch-action:none;background:#f4f2eb;border-radius:.5rem}
+.previews{display:grid;gap:.85rem;margin:1rem 0}
+.previews img{display:block;width:100%;height:auto;border-radius:.65rem;border:1px solid var(--line);background:#f4f2eb}
 input[type=range]{padding:0;accent-color:var(--green);margin:0}small{display:block;font-weight:400;color:var(--muted);margin-bottom:1rem}
 #leave{background:transparent;border:0;text-decoration:underline;margin-bottom:0}
 [hidden]{display:none!important}
