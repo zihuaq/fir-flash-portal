@@ -1,15 +1,21 @@
-# Fir & Flash Portal (`fix/portal-supabase-hosting`)
+# Fir & Flash Portal and Remote Photo Booth
 
-Guest download and committee photo upload portal for Fir & Flash.
+Static HTTPS frontends hosted on **GitHub Pages** and backed by **Supabase**. Tailscale is not used.
 
-## What changed on this branch
+## Deployment architecture
 
-- **Inline guest previews.** Guests see photo previews above the download buttons so iPhone and iPad users can press and hold to save to Photos or tap Download.
-- **iOS Safari bfcache fix.** Returning to a guest download tab no longer resets the screen back to the committee PIN login form.
-- **Safer downloads.** Added 30-second request timeouts, 5 MiB size caps, preview race guards, and JPEG start/end marker verification when Storage returns `application/octet-stream`.
-- **iPhone HEIC uploads.** Updated the committee file picker (`accept`) and validator to allow HEIC and HEIF images, and disabled the Snowy Carnival option cleanly if its overlay fails to load on slow mobile data.
-- **Publishable key guard.** `portal/app.js` now refuses any non-`sb_publishable_` key in `portal/config.js`.
+- `index.html`: landing page linking to `/booth/` and `/portal/`.
+- `booth/`: built Angular photo booth app plus `booth-cloud.json` (Supabase project URL, `sb_publishable_` key, and portal URL). Serves standalone sessions and paired iPad kiosks (`#kiosk=<token>`, `#camera=<token>`) over any Wi-Fi or 5G network.
+- `portal/`: guest download view (`#download=<token>`) and four-digit PIN committee upload view plus `config.js`.
+- `docs/architecture.md`, `docs/architecture.html`, `docs/architecture.png`: final four-layer system architecture diagram and reference.
+- `AGENTS.md` and `handover.md`: operational rules, branch map, and hardware verification checklist.
 
-## Configuration
+## Branch map
 
-`portal/config.js` keeps this repository's existing Supabase project URL and publishable key (`main` is untouched). Never put service-role or sync secrets in `portal/config.js`.
+- `develop`: integrated GitHub Pages + Supabase deployment bundle (`/booth/` and `/portal/`) matching `zihuaq/photobooth-web` `develop`. Before merging `develop` into `main` on `zihuaq/fir-flash-portal`, apply migration `20261224000200_remote_booth.sql` and deploy Edge Function `booth` v2 on Supabase project `qzddkztyttpdzjqyjbfd`.
+- `fix/portal-supabase-hosting`: portal-only iOS and Safari fixes (`portal/`).
+- `main`: untouched existing live portal branch.
+
+## Security rules
+
+Never commit Supabase `service_role` keys, `BOOTH_SYNC_SECRET`, `BOOTH_CLEANUP_SECRET`, `.env*` files, or `.booth-state/`. Both `portal/config.js` and `booth/booth-cloud.json` must use an `sb_publishable_` key only.

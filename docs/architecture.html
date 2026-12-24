@@ -1,0 +1,110 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fir &amp; Flash | System architecture</title><style>
+*{box-sizing:border-box}body{margin:0;padding:clamp(12px,3vw,46px);background:#020617;color:#f8fafc;font:16px/1.5 system-ui,sans-serif}main{max-width:1180px;margin:auto}header{margin:0 0 22px}small,footer{font:13px/1.55 ui-monospace,monospace;color:#9ab1c8;letter-spacing:.06em}small{color:#64e5bd}small:before{content:'';display:inline-block;border-radius:50%;background:currentColor;width:9px;height:9px;margin-right:10px;animation:pulse 3s infinite}@keyframes pulse{50%{opacity:.45}}@media(prefers-reduced-motion:reduce){small:before{animation:none}}h1{font-size:clamp(26px,4vw,39px);letter-spacing:-.035em;line-height:1.14;margin:10px 0}p{margin:0;color:#c1d0e2}figure,article{background:#081122;border:1px solid #26364b;border-radius:16px;margin:0}figure{overflow-x:auto}svg{display:block;width:100%;min-width:930px}text{font:14px ui-monospace,monospace;fill:#cad9ea;text-anchor:middle}.title{font:650 19px system-ui;fill:#fff}.zone{font-size:13px;font-weight:bold;letter-spacing:1px;text-anchor:start}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;margin:16px 0}article{padding:18px}h2{font-size:17px;margin:0 0 6px;color:#79e4cd}article p{font-size:15px}footer{margin:20px 0}header{position:relative}header span{float:right;color:#9ab1c8}@media(max-width:700px){header span{display:none}}@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}svg{min-width:0}section{grid-template-columns:repeat(3,1fr)}article{break-inside:avoid}@page{size:landscape;margin:5mm}}</style></head><body><main><header><small><span>GITHUB PAGES + SUPABASE · FINAL</span>FIR &amp; FLASH &nbsp; / &nbsp; SYSTEM ARCHITECTURE</small><h1>From shutter to keepsake</h1><p>GitHub Pages serves the iPad kiosk and phone portal. Supabase relays pairing, photos, and downloads. The Mac stores and prints.</p></header>
+<figure tabindex="0" aria-label="System architecture. Scroll horizontally on a small screen."><svg viewBox="0 0 1160 900" role="img" aria-labelledby="title desc"><title id="title">Fir &amp; Flash GitHub Pages and Supabase architecture</title><desc id="desc">Paired iPad kiosk, optional iPhone remote camera, and guest or committee phones load static apps from GitHub Pages and connect over outbound HTTPS to the Supabase Edge Function. The private Mac server connects outbound to Supabase to sync pairing and pull photos every 5 seconds, saves photos locally, and prints through CUPS.</desc><defs><pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" stroke="#1e293b" fill="none"/></pattern>
+<marker id="m0" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto-start-reverse"><path d="M0 0L6 3L0 6Z" fill="#36d7f5"/></marker>
+<marker id="m1" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto-start-reverse"><path d="M0 0L6 3L0 6Z" fill="#46dfb0"/></marker>
+<marker id="m2" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto-start-reverse"><path d="M0 0L6 3L0 6Z" fill="#b69bff"/></marker>
+<marker id="m3" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto-start-reverse"><path d="M0 0L6 3L0 6Z" fill="#f8bf56"/></marker>
+<marker id="m4" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto-start-reverse"><path d="M0 0L6 3L0 6Z" fill="#fb819b"/></marker>
+</defs><rect width="100%" height="100%" fill="url(#grid)"/>
+
+<!-- Zone labels -->
+<text x="34" y="32" class="zone" style="fill:#36d7f5">01   DEVICES  /  ANY WI-FI OR 5G (NO TAILSCALE, NO CERT)</text>
+<text x="34" y="220" class="zone" style="fill:#f8bf56">02   GITHUB PAGES</text>
+<text x="34" y="408" class="zone" style="fill:#b69bff">03   SUPABASE  /  INTERNET MIDDLEMAN (OUTBOUND HTTPS ONLY)</text>
+<text x="34" y="654" class="zone" style="fill:#46dfb0">04   MAC  /  PRIVATE OPERATOR &amp; PRINT STATION</text>
+
+<!-- Mac private boundary -->
+<rect x="15" y="630" width="1130" height="222" fill="none" rx="16" stroke="#46dfb0" stroke-opacity=".55" stroke-dasharray="8 5"/>
+
+<!-- Layer 1 -> Layer 2 arrows (load static app) -->
+<path d="M195 157V240" stroke="#f8bf56" stroke-width="2" fill="none" marker-end="url(#m3)" />
+<path d="M580 157V240" stroke="#f8bf56" stroke-width="2" fill="none" marker-end="url(#m3)" />
+<path d="M965 157V240" stroke="#f8bf56" stroke-width="2" fill="none" marker-end="url(#m3)" />
+<text x="387" y="196" style="fill:#f8bf56">Loads static HTML/JS/CSS over HTTPS</text>
+
+<!-- Optional WebRTC link between iPad and iPhone -->
+<path d="M356 107H412" stroke="#36d7f5" stroke-width="2" fill="none" marker-end="url(#m0)" marker-start="url(#m0)" stroke-dasharray="5 5"/>
+<text x="384" y="92" style="fill:#36d7f5">WebRTC</text>
+
+<!-- Layer 2 -> Layer 3 arrows (API calls to Supabase Edge Function) -->
+<path d="M160 340V376H520V430" stroke="#b69bff" stroke-width="2" fill="none" marker-end="url(#m2)" marker-start="url(#m2)" />
+<path d="M960 340V376H640V430" stroke="#b69bff" stroke-width="2" fill="none" marker-end="url(#m2)" marker-start="url(#m2)" />
+<text x="352" y="366" style="fill:#b69bff">kiosk_config · intake · publish · signal</text>
+<text x="795" y="366" style="fill:#b69bff">download · login · submit</text>
+
+<!-- Supabase horizontal connections -->
+<path d="M412 480H356" stroke="#b69bff" stroke-width="2" fill="none" marker-end="url(#m2)" marker-start="url(#m2)" />
+<path d="M748 480H804" stroke="#b69bff" stroke-width="2" fill="none" marker-end="url(#m2)" marker-start="url(#m2)" />
+
+<!-- Supabase <-> Mac outbound HTTPS sync -->
+<path d="M580 530V676" stroke="#46dfb0" stroke-width="2" fill="none" marker-end="url(#m1)" marker-start="url(#m1)" />
+<text x="772" y="576" style="fill:#46dfb0">pair_sync / pair_clear (Mac secret)</text>
+<text x="772" y="598" style="fill:#46dfb0">inbox poll every 5s + ack + signed URL</text>
+
+<!-- Mac horizontal connections -->
+<path d="M412 730H356" stroke="#46dfb0" stroke-width="2" fill="none" marker-end="url(#m1)" marker-start="url(#m1)" />
+<path d="M748 730H804" stroke="#46dfb0" stroke-width="2" fill="none" marker-end="url(#m1)" />
+
+<!-- LAYER 1: Devices -->
+<rect x="34" y="57" width="322" height="100" rx="12" fill="#0d192c"/><rect x="34" y="57" width="322" height="100" rx="12" fill="#36d7f5" fill-opacity=".08" stroke="#36d7f5" stroke-width="1.4"/>
+<text x="195" y="87" class="title" style="fill:#f8fafc">iPad · Customer Kiosk</text>
+<text x="195" y="113" style="fill:#d9e3ee">Built-in camera · frame · QR</text>
+<text x="195" y="136" style="fill:#36d7f5">#kiosk=&lt;token&gt;</text>
+
+<rect x="412" y="57" width="336" height="100" rx="12" fill="#0d192c"/><rect x="412" y="57" width="336" height="100" rx="12" fill="#36d7f5" fill-opacity=".08" stroke="#36d7f5" stroke-width="1.4"/>
+<text x="580" y="87" class="title" style="fill:#f8fafc">iPhone · Remote Camera</text>
+<text x="580" y="113" style="fill:#d9e3ee">Optional rear lens in Safari</text>
+<text x="580" y="136" style="fill:#36d7f5">#camera=&lt;token&gt; (STUN/TURN)</text>
+
+<rect x="804" y="57" width="322" height="100" rx="12" fill="#0d192c"/><rect x="804" y="57" width="322" height="100" rx="12" fill="#36d7f5" fill-opacity=".08" stroke="#36d7f5" stroke-width="1.4"/>
+<text x="965" y="87" class="title" style="fill:#f8fafc">Guest &amp; Committee Phones</text>
+<text x="965" y="113" style="fill:#d9e3ee">Scan Download QR or PIN login</text>
+<text x="965" y="136" style="fill:#36d7f5">#download=&lt;token&gt; or /portal/</text>
+
+<!-- LAYER 2: GitHub Pages -->
+<rect x="34" y="240" width="520" height="100" rx="12" fill="#0d192c"/><rect x="34" y="240" width="520" height="100" rx="12" fill="#f8bf56" fill-opacity=".08" stroke="#f8bf56" stroke-width="1.4"/>
+<text x="294" y="270" class="title" style="fill:#f8fafc">Photo Booth Frontend (/booth/)</text>
+<text x="294" y="296" style="fill:#d9e3ee">Angular bundle + booth-cloud.json (sb_publishable_)</text>
+<text x="294" y="319" style="fill:#f8bf56">ericsg95.github.io/fir-flash-portal/booth/</text>
+
+<rect x="606" y="240" width="520" height="100" rx="12" fill="#0d192c"/><rect x="606" y="240" width="520" height="100" rx="12" fill="#f8bf56" fill-opacity=".08" stroke="#f8bf56" stroke-width="1.4"/>
+<text x="866" y="270" class="title" style="fill:#f8fafc">Download &amp; Upload Portal (/portal/)</text>
+<text x="866" y="296" style="fill:#d9e3ee">Inline previews · HEIC uploads · config.js</text>
+<text x="866" y="319" style="fill:#f8bf56">ericsg95.github.io/fir-flash-portal/portal/</text>
+
+<!-- LAYER 3: Supabase -->
+<rect x="34" y="430" width="322" height="100" rx="12" fill="#0d192c"/><rect x="34" y="430" width="322" height="100" rx="12" fill="#b69bff" fill-opacity=".08" stroke="#b69bff" stroke-width="1.4"/>
+<text x="195" y="460" class="title" style="fill:#f8fafc">Postgres + Vault (RLS)</text>
+<text x="195" y="486" style="fill:#d9e3ee">booth_pair · signal · media</text>
+<text x="195" y="509" style="fill:#b69bff">access · sessions · pg_cron</text>
+
+<rect x="412" y="430" width="336" height="100" rx="12" fill="#0d192c"/><rect x="412" y="430" width="336" height="100" rx="12" fill="#b69bff" fill-opacity=".08" stroke="#b69bff" stroke-width="1.4"/>
+<text x="580" y="460" class="title" style="fill:#f8fafc">Edge Function (/booth)</text>
+<text x="580" y="486" style="fill:#d9e3ee">Per-action token &amp; secret auth</text>
+<text x="580" y="509" style="fill:#b69bff">Zero direct browser DB access</text>
+
+<rect x="804" y="430" width="322" height="100" rx="12" fill="#0d192c"/><rect x="804" y="430" width="322" height="100" rx="12" fill="#b69bff" fill-opacity=".08" stroke="#b69bff" stroke-width="1.4"/>
+<text x="965" y="460" class="title" style="fill:#f8fafc">Private Storage Bucket</text>
+<text x="965" y="486" style="fill:#d9e3ee">booth-media · 120s signed URLs</text>
+<text x="965" y="509" style="fill:#b69bff">30d link · 60d auto cleanup</text>
+
+<!-- LAYER 4: Mac -->
+<rect x="34" y="676" width="322" height="110" rx="12" fill="#0d192c"/><rect x="34" y="676" width="322" height="110" rx="12" fill="#46dfb0" fill-opacity=".08" stroke="#46dfb0" stroke-width="1.4"/>
+<text x="195" y="708" class="title" style="fill:#f8fafc">Local Gallery &amp; State</text>
+<text x="195" y="734" style="fill:#d9e3ee">HD framed JPEGs + pair.json</text>
+<text x="195" y="758" style="fill:#46dfb0">.booth-state/ · survives restart</text>
+
+<rect x="412" y="676" width="336" height="110" rx="12" fill="#0d192c"/><rect x="412" y="676" width="336" height="110" rx="12" fill="#46dfb0" fill-opacity=".08" stroke="#46dfb0" stroke-width="1.4"/>
+<text x="580" y="708" class="title" style="fill:#f8fafc">Mac Operator Server</text>
+<text x="580" y="734" style="fill:#d9e3ee">Gallery · Pairing · Print Queue</text>
+<text x="580" y="758" style="fill:#46dfb0">127.0.0.1:4200/gallery</text>
+
+<rect x="804" y="676" width="322" height="110" rx="12" fill="#0d192c"/><rect x="804" y="676" width="322" height="110" rx="12" fill="#46dfb0" fill-opacity=".08" stroke="#46dfb0" stroke-width="1.4"/>
+<text x="965" y="708" class="title" style="fill:#f8fafc">SELPHY Printer Pool</text>
+<text x="965" y="734" style="fill:#d9e3ee">CP1500 &amp; CP1300 · 4 × 6 proofs</text>
+<text x="965" y="758" style="fill:#46dfb0">CUPS · USB or AirPrint</text>
+
+<text x="580" y="828" style="fill:#46dfb0">Outbound HTTPS only · no inbound Mac ports · no Tailscale · no custom cert</text>
+<text x="580" y="880" style="fill:#a3b9d2">Cyan: devices     /     Amber: GitHub Pages     /     Violet: Supabase     /     Green: Mac local &amp; print</text>
+</svg></figure><section><article><h2>Why GitHub Pages + Supabase</h2><p>GitHub Pages serves fast public HTTPS frontends with zero VPN apps or certificates. Supabase enforces per-action auth, private Storage, and 60-day automatic cleanup while neither the Mac nor the iPad opens an inbound port.</p></article><article><h2>Pairing &amp; offline fallback</h2><p>Active pairing persists in .booth-state/pair.json on the Mac and mirrors to public.booth_pair in Supabase. Reloading the iPad stays paired until Disconnect Kiosk. Optional LAN HTTPS (:8443) exists only as an offline fallback.</p></article><article><h2>Cloud camera notes</h2><p>Use the iPad camera for the simplest setup. Remote iPhone camera relays WebRTC handshakes through public.booth_signal (add TURN via BOOTH_ICE_SERVERS for strict 5G NAT). Use Mac camera is disabled in Cloud mode.</p></article></section><footer>FIR &amp; FLASH &nbsp; / &nbsp; FINAL DEPLOYMENT ARCHITECTURE · GITHUB PAGES + SUPABASE · NO TAILSCALE</footer></main></body></html>
