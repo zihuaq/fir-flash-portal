@@ -1,8 +1,12 @@
 export async function showDownloads(root,project,request){
   const token=location.hash.slice('#download='.length);
+  // The view changes labels only. Only the QR token grants access to files.
+  const view=new URLSearchParams(location.search).get('view');
+  const originals=view==='originals';
   history.replaceState(null,'',location.pathname+location.search);
   root.innerHTML='<span class="eyeline collection">Private download</span><h1>Your photos</h1><p role="status">Finding your photos…</p><div class="previews"></div><div class="actions"></div>';
   const status=root.querySelector('p'),previews=root.querySelector('.previews'),buttons=root.querySelector('.actions');
+  if(originals)root.querySelector('h1').textContent='Unframed originals';
   if(!/^[a-f0-9]{64}$/.test(token)){status.textContent='Invalid link. Scan the original QR code again.';return;}
   const previewUrls=[];
   let runSeq=0;
@@ -47,7 +51,7 @@ export async function showDownloads(root,project,request){
           cachedBlobs[i]=blob;
         }
         if(step>0)await new Promise(r=>setTimeout(r,200));
-        const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`fir-flash-${i+1}.jpg`;
+        const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`fir-flash-${originals?'original-':''}${i+1}.jpg`;
         document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),45000);
       }
       status.textContent=indices.length>1?'Check Downloads. On iPhone, press and hold a photo to save it.':'Check Downloads or press and hold the photo to save it.';
@@ -66,7 +70,12 @@ export async function showDownloads(root,project,request){
       if(seq!==runSeq)return;
       root.querySelector('.collection').textContent=urls.length===1?'1 photo':'2 photos';
       status.textContent='Keep this link private. Download before it expires.';
-      urls.forEach((_,i)=>add(`Download Photo ${i+1}`,()=>save([i])));
+      urls.forEach((_,i)=>add(`Download ${originals?'Original':'Photo'} ${i+1}`,()=>save([i])));
+      if(view==='finished' && !root.querySelector('details')){
+        const info=document.createElement('details');
+        info.innerHTML='<summary>Unframed originals</summary><p>Before tapping Done, select <strong>Get Original QR</strong> on the booth and scan the new code. Uncropped photos may show bystanders.</p>';
+        root.append(info);
+      }
       if(urls.length>1){
         for(const b of buttons.children)b.className='secondary';
         add('Download All',()=>save([0,1]));
@@ -77,7 +86,7 @@ export async function showDownloads(root,project,request){
         cachedBlobs=blobs;
         blobs.forEach((blob,i)=>{
           const u=URL.createObjectURL(blob);previewUrls.push(u);
-          const img=document.createElement('img');img.src=u;img.alt=`Photo ${i+1}`;previews.append(img);
+          const img=document.createElement('img');img.src=u;img.alt=`${originals?'Unframed original':'Photo'} ${i+1}`;previews.append(img);
         });
       }).catch(()=>{});
     }catch{if(seq===runSeq){status.textContent='The link may have expired, or your connection was interrupted.';add('Try Again',start);}}
